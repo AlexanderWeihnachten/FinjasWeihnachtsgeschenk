@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Der Weihnachtsabend – Charles Dickens (Hörbuch)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0b1915;
+      --bg-card: rgba(18, 38, 32, 0.86);
+      --gold: #e5b869;
+      --gold-light: #f6d89c;
+      --berry: #a8323e;
+      --text-main: #f8f5ef;
+      --text-muted: #c8c2b6;
+      --border-gold: rgba(229, 184, 105, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(168, 50, 62, 0.22), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(229, 184, 105, 0.16), transparent 50%),
+        linear-gradient(160deg, #07120e 0%, #0f241e 55%, #16141c 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 780px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-gold);
+      border-radius: 24px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .fade-in {
+      animation: fadeInUp 0.7s ease forwards;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      background: rgba(229, 184, 105, 0.12);
+      border: 1px solid rgba(229, 184, 105, 0.3);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    h1, h2 {
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 4vw, 2.4rem);
+      margin-bottom: 8px;
+    }
+
+    .author-name {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 1.2rem;
+      color: var(--gold-light);
+      margin-bottom: 14px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    /* VIDEO-BEREICH */
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    video {
+      width: 100%;
+      max-height: 62vh;
+      display: block;
+      background: #000;
+    }
+
+    .video-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .hint-text {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: all 0.22s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-skip {
+      background: rgba(229, 184, 105, 0.14);
+      color: var(--gold-light);
+      border: 1px solid rgba(229, 184, 105, 0.4);
+    }
+
+    .btn-skip:hover {
+      background: var(--gold);
+      color: #161410;
+      transform: translateY(-1px);
+    }
+
+    /* HÖRBUCH-BEREICH */
+    .audiobook-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .book-cover {
+      width: 124px;
+      height: 158px;
+      margin: 0 auto 18px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #7a202b, #2c1419);
+      border: 2px solid var(--gold);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(0,0,0,0.4);
+    }
+
+    .book-cover-icon {
+      font-size: 2.2rem;
+      margin-bottom: 6px;
+    }
+
+    .book-cover-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-main);
+    }
+
+    .book-cover-author {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--gold-light);
+      margin-top: 6px;
+    }
+
+    .player-box {
+      background: rgba(9, 20, 17, 0.72);
+      border: 1px solid var(--border-gold);
+      border-radius: 18px;
+      padding: 22px;
+    }
+
+    .now-playing-info {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .now-playing-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .now-playing-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem;
+      color: var(--text-main);
+    }
+
+    .progress-container {
+      margin-bottom: 16px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid #fff;
+      box-shadow: 0 0 10px rgba(229, 184, 105, 0.6);
+      cursor: pointer;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .btn-control {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-control:hover {
+      background: rgba(229, 184, 105, 0.2);
+      border-color: var(--gold);
+    }
+
+    .btn-play {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      color: #18140e;
+      font-size: 1.4rem;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(229, 184, 105, 0.35);
+      transition: transform 0.2s ease;
+    }
+
+    .btn-play:hover {
+      transform: scale(1.06);
+    }
+
+    /* KAPITELLISTE */
+    .chapter-list-wrapper {
+      margin-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 18px;
+    }
+
+    .chapter-list-heading {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .chapter-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chapter-btn {
+      width: 100%;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px 16px;
+      color: var(--text-main);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: all 0.2s ease;
+    }
+
+    .chapter-btn:hover {
+      background: rgba(229, 184, 105, 0.12);
+      border-color: rgba(229, 184, 105, 0.35);
+    }
+
+    .chapter-btn.active {
+      background: rgba(229, 184, 105, 0.18);
+      border-color: var(--gold);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    }
+
+    .chapter-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .chapter-num {
+      font-size: 0.76rem;
+      color: var(--gold-light);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .chapter-name {
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+
+    .chapter-status {
+      font-size: 0.85rem;
+      color: var(--gold);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .bottom-links {
+      margin-top: 22px;
+      text-align: center;
+    }
+
+    .link-subtle {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      text-decoration: underline;
+      font-size: 0.86rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .link-subtle:hover {
+      color: var(--gold-light);
+    }
+
+    @media (max-width: 520px) {
+      .card {
+        padding: 24px 18px;
+      }
+      .video-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .btn-skip {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+
+  <main class="container">
+    <!-- ANSICHT 1: WEIHNACHTSVIDEO -->
+    <section id="video-section" class="card fade-in">
+      <div class="badge">✨ Frohe Weihnachten</div>
+      <h1>Eine kleine Weihnachtsbotschaft für dich</h1>
+      <p class="subtitle">
+        Mach es dir gemütlich – danach wartet Charles Dickens’ Klassiker <strong>„Der Weihnachtsabend“</strong> als persönliches Hörbuch auf dich.
+      </p>
+
+      <div class="video-wrapper">
+        <video id="greeting-video" controls playsinline preload="metadata">
+          <source src="weihnachtsvideo.mp4" type="video/mp4" />
+          Dein Browser unterstützt dieses Videoformat leider nicht.
+        </video>
+      </div>
+
+      <div class="video-actions">
+        <span class="hint-text">Nach dem Video geht es automatisch weiter.</span>
+        <button id="skip-btn" class="btn btn-skip" type="button">
+          Direkt zum Hörbuch →
+        </button>
+      </div>
+    </section>
+
+    <!-- ANSICHT 2: HÖRBUCH-PLAYER -->
+    <section id="audiobook-section" class="card hidden">
+      <div class="audiobook-header">
+        <div class="badge">🎧 Persönliches Weihnachtshörbuch</div>
+        <div class="book-cover">
+          <div class="book-cover-icon">🕯️</div>
+          <div class="book-cover-title">Der Weihnachtsabend</div>
+          <div class="book-cover-author">Charles Dickens</div>
+        </div>
+        <h1>Der Weihnachtsabend</h1>
+        <p class="author-name">von Charles Dickens</p>
+        <p class="subtitle" style="margin-bottom: 0;">
+          Eine Geistergeschichte zu Weihnachten – für dich eingelesen. Wähle unten dein Kapitel aus und lehne dich zurück.
+        </p>
+      </div>
+
+      <div class="player-box">
+        <audio id="audiobook-audio" preload="metadata"></audio>
+
+        <div class="now-playing-info">
+          <span class="now-playing-label" id="current-chapter-num">Erstes Kapitel</span>
+          <div class="now-playing-title" id="current-chapter-title">Marleys Geist</div>
+        </div>
+
+        <div class="progress-container">
+          <input id="seek-bar" type="range" min="0" max="100" value="0" step="0.1" aria-label="Fortschritt" />
+          <div class="time-row">
+            <span id="current-time">00:00</span>
+            <span id="total-time">00:00</span>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="prev-chapter-btn" class="btn-control" type="button" title="Vorheriges Kapitel">
+            ⏮
+          </button>
+          <button id="rewind-btn" class="btn-control" type="button" title="15 Sekunden zurück">
+            ↺ 15s
+          </button>
+          <button id="play-pause-btn" class="btn-play" type="button" aria-label="Abspielen oder Pausieren">
+            ▶
+          </button>
+          <button id="forward-btn" class="btn-control" type="button" title="15 Sekunden vor">
+            15s ↻
+          </button>
+          <button id="next-chapter-btn" class="btn-control" type="button" title="Nächstes Kapitel">
+            ⏭
+          </button>
+          <button id="speed-btn" class="btn-control" type="button" title="Geschwindigkeit ändern">
+            1.0×
+          </button>
+        </div>
+
+        <!-- KAPITELAUSWAHL -->
+        <div class="chapter-list-wrapper">
+          <div class="chapter-list-heading">Kapitelübersicht</div>
+          <ul class="chapter-list" id="chapter-list"></ul>
+        </div>
+      </div>
+
+      <div class="bottom-links">
+        <button id="rewatch-btn" class="link-subtle" type="button">
+          ← Weihnachtsvideo noch einmal ansehen
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // HIER DEINE 5 AUDIODATEIEN FÜR DIE KAPITEL EINTRAGEN
+    const chapters = [
+      {
+        number: "Erstes Kapitel",
+        title: "Marleys Geist",
+        src: "kapitel1.mp3"
+      },
+      {
+        number: "Zweites Kapitel",
+        title: "Der erste der drei Geister",
+        src: "kapitel2.mp3"
+      },
+      {
+        number: "Drittes Kapitel",
+        title: "Der zweite der drei Geister",
+        src: "kapitel3.mp3"
+      },
+      {
+        number: "Viertes Kapitel",
+        title: "Der letzte der drei Geister",
+        src: "kapitel4.mp3"
+      },
+      {
+        number: "Fünftes Kapitel",
+        title: "Das Ende",
+        src: "kapitel5.mp3"
+      }
+    ];
+
+    let currentChapterIndex = 0;
+
+    const videoSection = document.getElementById('video-section');
+    const audiobookSection = document.getElementById('audiobook-section');
+    const video = document.getElementById('greeting-video');
+    const skipBtn = document.getElementById('skip-btn');
+    const rewatchBtn = document.getElementById('rewatch-btn');
+
+    const audio = document.getElementById('audiobook-audio');
+    const playPauseBtn = document.getElementById('play-pause-btn');
+    const seekBar = document.getElementById('seek-bar');
+    const currentTimeEl = document.getElementById('current-time');
+    const totalTimeEl = document.getElementById('total-time');
+    const rewindBtn = document.getElementById('rewind-btn');
+    const forwardBtn = document.getElementById('forward-btn');
+    const prevChapterBtn = document.getElementById('prev-chapter-btn');
+    const nextChapterBtn = document.getElementById('next-chapter-btn');
+    const speedBtn = document.getElementById('speed-btn');
+
+    const currentChapterNumEl = document.getElementById('current-chapter-num');
+    const currentChapterTitleEl = document.getElementById('current-chapter-title');
+    const chapterListEl = document.getElementById('chapter-list');
+
+    const speeds = [1.0, 1.25, 1.5, 0.85];
+    let speedIndex = 0;
+
+    // Kapitel-Buttons erzeugen
+    function renderChapterList() {
+      chapterListEl.innerHTML = '';
+      chapters.forEach((chapter, index) => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chapter-btn' + (index === currentChapterIndex ? ' active' : '');
+        btn.innerHTML = `
+          <div class="chapter-info">
+            <span class="chapter-num">${chapter.number}</span>
+            <span class="chapter-name">${chapter.title}</span>
+          </div>
+          <span class="chapter-status">${index === currentChapterIndex ? 'Aktiv' : 'Anhören'}</span>
+        `;
+        btn.addEventListener('click', () => loadChapter(index, true));
+        li.appendChild(btn);
+        chapterListEl.appendChild(li);
+      });
+    }
+
+    function loadChapter(index, autoPlay = false) {
+      currentChapterIndex = index;
+      const chapter = chapters[index];
+
+      audio.src = chapter.src;
+      audio.playbackRate = speeds[speedIndex];
+      currentChapterNumEl.textContent = chapter.number;
+      currentChapterTitleEl.textContent = chapter.title;
+      seekBar.value = 0;
+      currentTimeEl.textContent = '00:00';
+      totalTimeEl.textContent = '00:00';
+
+      renderChapterList();
+
+      if (autoPlay) {
+        audio.play();
+      } else {
+        updatePlayButton();
+      }
+    }
+
+    function showAudiobook() {
+      video.pause();
+      videoSection.classList.add('hidden');
+      audiobookSection.classList.remove('hidden');
+      audiobookSection.classList.add('fade-in');
+    }
+
+    function showVideo() {
+      audio.pause();
+      updatePlayButton();
+      audiobookSection.classList.add('hidden');
+      videoSection.classList.remove('hidden');
+      videoSection.classList.add('fade-in');
+      video.currentTime = 0;
+    }
+
+    video.addEventListener('ended', showAudiobook);
+    skipBtn.addEventListener('click', showAudiobook);
+    rewatchBtn.addEventListener('click', showVideo);
+
+    function formatTime(seconds) {
+      if (!isFinite(seconds) || seconds < 0) return '00:00';
+      const hrs = Math.floor(seconds / 3600);
+      const mins = Math.floor((seconds % 3600) / 60);
+      const secs = Math.floor(seconds % 60);
+      if (hrs > 0) {
+        return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function updatePlayButton() {
+      playPauseBtn.textContent = audio.paused ? '▶' : '❚❚';
+    }
+
+    playPauseBtn.addEventListener('click', () => {
+      if (audio.paused) {
+        audio.play();
+      } else {
+        audio.pause();
+      }
+      updatePlayButton();
+    });
+
+    audio.addEventListener('play', updatePlayButton);
+    audio.addEventListener('pause', updatePlayButton);
+
+    // Wenn ein Kapitel zu Ende ist, automatisch das nächste starten
+    audio.addEventListener('ended', () => {
+      if (currentChapterIndex < chapters.length - 1) {
+        loadChapter(currentChapterIndex + 1, true);
+      } else {
+        updatePlayButton();
+      }
+    });
+
+    audio.addEventListener('loadedmetadata', () => {
+      totalTimeEl.textContent = formatTime(audio.duration);
+    });
+
+    audio.addEventListener('timeupdate', () => {
+      if (audio.duration) {
+        seekBar.value = (audio.currentTime / audio.duration) * 100;
+        currentTimeEl.textContent = formatTime(audio.currentTime);
+      }
+    });
+
+    seekBar.addEventListener('input', () => {
+      if (audio.duration) {
+        audio.currentTime = (seekBar.value / 100) * audio.duration;
+      }
+    });
+
+    rewindBtn.addEventListener('click', () => {
+      audio.currentTime = Math.max(0, audio.currentTime - 15);
+    });
+
+    forwardBtn.addEventListener('click', () => {
+      if (audio.duration) {
+        audio.currentTime = Math.min(audio.duration, audio.currentTime + 15);
+      }
+    });
+
+    prevChapterBtn.addEventListener('click', () => {
+      if (audio.currentTime > 5) {
+        audio.currentTime = 0;
+      } else if (currentChapterIndex > 0) {
+        loadChapter(currentChapterIndex - 1, !audio.paused);
+      }
+    });
+
+    nextChapterBtn.addEventListener('click', () => {
+      if (currentChapterIndex < chapters.length - 1) {
+        loadChapter(currentChapterIndex + 1, !audio.paused);
+      }
+    });
+
+    speedBtn.addEventListener('click', () => {
+      speedIndex = (speedIndex + 1) % speeds.length;
+      audio.playbackRate = speeds[speedIndex];
+      speedBtn.textContent = `${speeds[speedIndex]}×`;
+    });
+
+    // Erstes Kapitel initial laden
+    loadChapter(0, false);
+
+    // Sanfter Schneefall
+    const canvas = document.getElementById('snow-canvas');
+    const ctx = canvas.getContext('2d');
+    let flakes = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    function initFlakes() {
+      flakes = Array.from({ length: 55 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2.5 + 1,
+        speed: Math.random() * 0.7 + 0.3,
+        drift: Math.random() * 0.6 - 0.3
+      }));
+    }
+
+    function drawSnow() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(255, 250, 240, 0.55)';
+      ctx.beginPath();
+      for (const f of flakes) {
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        f.y += f.speed;
+        f.x += f.drift;
+        if (f.y > canvas.height) {
+          f.y = -5;
+          f.x = Math.random() * canvas.width;
+        }
+      }
+      ctx.fill();
+      requestAnimationFrame(drawSnow);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    initFlakes();
+    drawSnow();
+  </script>
+</body>
+</html>
