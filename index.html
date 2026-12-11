@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ein Hörbuch für dich</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:#12302a; --green-2:#1b4339; --gold:#d9b45b; --cream:#f6efe2; --red:#a33232; --muted:#b9c7bf;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{min-height:100%}
+  body{
+    min-height:100%;
+    font-family:'Inter',system-ui,sans-serif;
+    background:radial-gradient(1200px 700px at 50% -10%, var(--green-2), var(--green));
+    background-color:var(--green);
+    background-attachment:fixed;
+    background-repeat:no-repeat;
+    color:var(--cream);
+    overflow-x:hidden;
+  }
+  button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+  :focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:8px}
+
+  /* Schnee */
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .flake{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.55;animation:fall linear infinite}
+  @keyframes fall{to{transform:translateY(105vh) translateX(30px)}}
+  @media (prefers-reduced-motion:reduce){#snow{display:none}}
+
+  .screen{position:relative;z-index:1;min-height:100vh;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+  .screen.active{display:flex;animation:fade .7s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.screen.active{animation:none}}
+
+  h1,h2{font-family:'Playfair Display',serif;font-weight:700;line-height:1.15}
+  .eyebrow{letter-spacing:.2em;text-transform:uppercase;font-size:.75rem;color:var(--gold);margin-bottom:14px}
+
+  /* Startscreen */
+  #start{text-align:center;gap:10px}
+  #start h1{font-size:clamp(2.2rem,7vw,4rem);max-width:14ch}
+  #start p{color:var(--muted);max-width:34ch;margin:12px auto 32px;line-height:1.5}
+  .btn-primary{
+    background:var(--gold);color:#2a2108;font-weight:600;padding:16px 34px;border-radius:999px;font-size:1.05rem;
+    transition:transform .15s, background .15s;
+  }
+  .btn-primary:hover{transform:translateY(-2px);background:#e6c46f}
+
+
+  /* Geschenk-Animation */
+  .giftwrap{width:150px;height:150px;margin-bottom:14px;transform-origin:50% 70%}
+  .gift{width:100%;height:100%;overflow:visible}
+  .giftwrap:not(.open) .box,.giftwrap:not(.open) .lid{animation:bob 3s ease-in-out infinite}
+  .giftwrap:not(.open) .lid{animation-delay:.05s}
+  @keyframes bob{50%{transform:translateY(-3px)}}
+  .glow,.rays,.sp{opacity:0;transform-box:fill-box;transform-origin:center}
+  .lid{transform-box:fill-box;transform-origin:20% 100%}
+  .giftwrap.shake{animation:shake .5s ease-in-out}
+  @keyframes shake{20%{transform:rotate(-6deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(3deg)}}
+  .giftwrap.open .lid{animation:lidUp .9s cubic-bezier(.2,.8,.3,1) forwards}
+  @keyframes lidUp{to{transform:translate(-26px,-70px) rotate(-28deg);opacity:0}}
+  .giftwrap.open .glow{animation:glow 1.6s ease-out forwards}
+  @keyframes glow{0%{opacity:0;transform:scale(.3)}30%{opacity:1}100%{opacity:1;transform:scale(2.6)}}
+  .giftwrap.open .rays{animation:rays 1.4s ease-out forwards}
+  @keyframes rays{0%{opacity:0;transform:scale(.4)}30%{opacity:.9}100%{opacity:0;transform:scale(1.8)}}
+  .giftwrap.open .sp{animation:spark 1.3s ease-out forwards}
+  .s1{--x:-50px;--y:-90px}.s2{--x:56px;--y:-100px}.s3{--x:0;--y:-130px}.s4{--x:-84px;--y:-50px}
+  .s5{--x:86px;--y:-60px}.s6{--x:-28px;--y:-120px}.s7{--x:34px;--y:-116px}
+  .s2{animation-delay:.08s!important}.s3{animation-delay:.14s!important}.s4{animation-delay:.05s!important}.s6{animation-delay:.18s!important}
+  @keyframes spark{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.4)}}
+  #start.leaving{animation:leave .6s ease forwards}
+  @keyframes leave{to{opacity:0;transform:scale(1.04)}}
+  .texts{display:grid;justify-items:center;align-items:start}
+  .texts>*{grid-area:1/1}
+  .t-main{display:flex;flex-direction:column;align-items:center}
+  #start.opening .t-main{opacity:0;transition:opacity .4s;pointer-events:none}
+  #start .giftmsg{opacity:0;max-width:20ch;font-family:'Playfair Display',serif;font-style:italic;font-weight:500;
+    font-size:clamp(1.6rem,5.5vw,2.4rem);line-height:1.3;color:var(--gold);text-align:center;transform:translateY(10px);margin:8px 0 0}
+  #start.msg .giftmsg{opacity:1;transform:none;transition:opacity 1s ease,transform 1s ease}
+  @media (prefers-reduced-motion:reduce){
+    .giftwrap *{animation:none!important}
+    .giftwrap.open .glow{opacity:1}
+  }
+
+  /* Video */
+  #intro{padding:0;background:#000;justify-content:center}
+  #intro video{width:100%;height:100vh;height:100dvh;object-fit:contain;background:#000;outline:none}
+  #skip{
+    position:fixed;right:18px;bottom:18px;z-index:5;
+    background:rgba(18,48,42,.85);border:1px solid var(--gold);color:var(--cream);
+    padding:12px 20px;border-radius:999px;font-weight:500;backdrop-filter:blur(6px);
+  }
+  #skip:hover{background:var(--gold);color:#2a2108}
+
+  /* Player */
+  #player{justify-content:flex-start;padding-top:48px;padding-bottom:48px}
+  .card{width:100%;max-width:560px}
+  .cover{
+    width:min(240px,60vw);aspect-ratio:1;margin:0 auto 26px;border-radius:14px;
+    background:linear-gradient(145deg,var(--red),#6d1d1d);
+    border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;
+    box-shadow:0 20px 50px rgba(0,0,0,.4);
+    font-family:'Playfair Display',serif;font-size:4.5rem;color:var(--gold);
+    overflow:hidden;position:relative
+  }
+  .cover img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+  #bookTitle{font-size:clamp(1.7rem,5vw,2.4rem);text-align:center}
+  #bookAuthor{text-align:center;color:var(--muted);margin-top:6px}
+  #chapterNow{text-align:center;margin-top:22px;font-weight:500;color:var(--gold)}
+
+  .progress{margin-top:18px}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;
+    background:linear-gradient(to right,var(--gold) var(--p,0%),rgba(255,255,255,.18) var(--p,0%));
+  }
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--cream);border:2px solid var(--gold)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--cream);border:2px solid var(--gold)}
+  .times{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+
+  .controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:18px}
+  .ctrl{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:600;border:1px solid rgba(255,255,255,.25)}
+  .ctrl:hover{background:rgba(255,255,255,.1)}
+  .ctrl:disabled{opacity:.35;cursor:default}
+  .play{width:72px;height:72px;background:var(--gold);color:#2a2108;border:0}
+  .play:hover{background:#e6c46f}
+  .play svg{width:30px;height:30px}
+  .extras{display:flex;justify-content:space-between;align-items:center;margin-top:20px;font-size:.9rem}
+  .link{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+  .link:hover{color:var(--cream)}
+  select{background:rgba(255,255,255,.08);color:var(--cream);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 8px;font:inherit}
+  select option{color:#000}
+
+  .chapters{margin-top:28px;border-top:1px solid rgba(255,255,255,.15);padding-top:10px;list-style:none}
+  .chapters li button{
+    width:100%;text-align:left;padding:14px 10px;border-radius:10px;display:flex;gap:14px;align-items:center
+  }
+  .chapters li button:hover{background:rgba(255,255,255,.07)}
+  .chapters li.current button{color:var(--gold);background:rgba(217,180,91,.1)}
+  .chapters .n{font-family:'Playfair Display',serif;width:1.6em;opacity:.7}
+
+  #error{margin-top:18px;padding:12px 14px;border-radius:10px;background:rgba(163,50,50,.25);border:1px solid var(--red);font-size:.9rem;display:none}
+  .dedication{margin-top:34px;text-align:center;font-family:'Playfair Display',serif;font-style:italic;color:var(--gold);line-height:1.5}
+</style>
+</head>
+<body>
+<div id="snow" aria-hidden="true"></div>
+
+<!-- 1. Startbildschirm -->
+<main id="start" class="screen active">
+  <div class="giftwrap" id="giftwrap" aria-hidden="true">
+    <svg class="gift" viewBox="0 0 160 160">
+      <defs>
+        <radialGradient id="glowG" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#fff3c4" stop-opacity="1"/>
+          <stop offset="0.5" stop-color="#d9b45b" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#d9b45b" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle class="glow" cx="80" cy="82" r="70" fill="url(#glowG)"/>
+      <g class="rays" stroke="#f7e3a1" stroke-width="3" stroke-linecap="round">
+        <line x1="80" y1="70" x2="80" y2="6"/><line x1="80" y1="70" x2="36" y2="18"/><line x1="80" y1="70" x2="124" y2="18"/>
+        <line x1="80" y1="70" x2="14" y2="52"/><line x1="80" y1="70" x2="146" y2="52"/>
+      </g>
+      <g class="box">
+        <rect x="26" y="78" width="108" height="72" rx="5" fill="#a33232" stroke="#d9b45b" stroke-width="2.5"/>
+        <rect x="73" y="78" width="14" height="72" fill="#d9b45b"/>
+      </g>
+      <g class="lid">
+        <rect x="18" y="58" width="124" height="26" rx="5" fill="#b83c3c" stroke="#d9b45b" stroke-width="2.5"/>
+        <rect x="73" y="58" width="14" height="26" fill="#d9b45b"/>
+        <path d="M80 58c-14-26-40-16-30-5 6 7 21 5 30 5zM80 58c14-26 40-16 30-5-6 7-21 5-30 5z" fill="#d9b45b" stroke="#a8872f" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="80" cy="58" r="6" fill="#e6c46f" stroke="#a8872f" stroke-width="2"/>
+      </g>
+      <g class="sparks" fill="#fff3c4">
+        <circle class="sp s1" cx="52" cy="70" r="3.5"/><circle class="sp s2" cx="108" cy="66" r="3"/>
+        <circle class="sp s3" cx="80" cy="60" r="4"/><circle class="sp s4" cx="34" cy="86" r="2.5"/>
+        <circle class="sp s5" cx="128" cy="84" r="2.5"/><circle class="sp s6" cx="66" cy="50" r="2"/>
+        <circle class="sp s7" cx="96" cy="48" r="2"/>
+      </g>
+    </svg>
+  </div>
+  <div class="texts">
+  <div class="t-main">
+  <p class="eyebrow">Frohe Weihnachten</p>
+  <h1 id="startTitle">Ein Geschenk für dich</h1>
+  <p>Mach den Ton an und lehn dich zurück. Es beginnt mit einer kleinen Nachricht von mir.</p>
+  <button id="openBtn" class="btn-primary">Geschenk öffnen</button>
+  </div>
+  <p class="giftmsg" id="giftMsg" aria-live="polite"></p>
+  </div>
+</main>
+
+<!-- 2. Intro-Video -->
+<section id="intro" class="screen" aria-label="Einleitungsvideo">
+  <video id="video" playsinline preload="auto"></video>
+  <div id="videoMissing" role="alert" style="display:none;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;background:#000">
+    <p>Das Video konnte nicht geladen werden.<br><small style="color:var(--muted)">Erwartet wird die Datei „<span id="videoName"></span>“ im selben Ordner wie diese Seite.</small></p>
+    <button class="btn-primary" id="missingContinue">Weiter zum Hörbuch</button>
+  </div>
+  <button id="skip">Video überspringen →</button>
+</section>
+
+<!-- 3. Hörbuch -->
+<main id="player" class="screen">
+  <div class="card">
+    <div class="cover" id="cover" aria-hidden="true">♪</div>
+    <h2 id="bookTitle"></h2>
+    <p id="bookAuthor"></p>
+    <p id="chapterNow" aria-live="polite"></p>
+
+    <div class="progress">
+      <input type="range" id="seek" min="0" max="100" value="0" step="0.1" aria-label="Position im Kapitel">
+      <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl" id="prev" aria-label="Vorheriges Kapitel">⏮</button>
+      <button class="ctrl" id="back" aria-label="30 Sekunden zurück">−30</button>
+      <button class="ctrl play" id="play" aria-label="Abspielen">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path id="playIcon" d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="ctrl" id="fwd" aria-label="30 Sekunden vor">+30</button>
+      <button class="ctrl" id="next" aria-label="Nächstes Kapitel">⏭</button>
+    </div>
+
+    <div class="extras">
+      <button class="link" id="replay">Einleitung nochmal ansehen</button>
+      <label>Tempo
+        <select id="speed">
+          <option value="0.85">0,85×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.15">1,15×</option>
+          <option value="1.3">1,3×</option>
+          <option value="1.5">1,5×</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="error"></div>
+    <ol class="chapters" id="chapters"></ol>
+    <p class="dedication" id="dedication"></p>
+  </div>
+  <audio id="audio" preload="metadata"></audio>
+</main>
+
+<script>
+/* ============================================================
+   KONFIGURATION – hier alles anpassen
+   ============================================================ */
+const CONFIG = {
+  startTitle: "Für Finja",
+  giftMessage:"Für dich – von Herzen. Frohe Weihnachten!",
+  title:      "Der Weihnachtsabend",
+  author:     "von Charles Dickens",
+  dedication: "Für dich – von Herzen. Frohe Weihnachten!",
+  video:      "intro.mp4",        // Dein Einleitungsvideo (im selben Ordner wie diese Datei)
+  cover:      "",                 // Optional: z. B. "cover.jpg"
+  chapters: [
+    { title: "Marleys Geist",              src: "audio/kapitel-01.mp3" },
+    { title: "Der erste der drei Geister",  src: "audio/kapitel-02.mp3" },
+    { title: "Der zweite der drei Geister", src: "audio/kapitel-03.mp3" },
+    { title: "Der letzte der Geister",      src: "audio/kapitel-04.mp3" },
+    { title: "Das Ende",                    src: "audio/kapitel-05.mp3" }
+  ]
+};
+
+/* ============================================================ */
+const $ = id => document.getElementById(id);
+const screens = { start:$('start'), intro:$('intro'), player:$('player') };
+const video = $('video'), audio = $('audio');
+const STORE = 'hoerbuch-state-v1';
+let chapter = 0, savedTime = 0, loadedChapter = -1;
+
+function show(name){
+  Object.values(screens).forEach(s => s.classList.remove('active'));
+  screens[name].classList.add('active');
+  window.scrollTo(0,0);
+}
+const save = (extra={}) => { try{ localStorage.setItem(STORE, JSON.stringify({chapter, time:audio.currentTime||0, speed:audio.playbackRate, ...extra})) }catch(e){} };
+const load = () => { try{ return JSON.parse(localStorage.getItem(STORE)) }catch(e){ return null } };
+const fmt = s => { if(!isFinite(s)) return '0:00'; s=Math.floor(s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+  return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0'); };
+
+/* Schnee */
+(function(){
+  const box = $('snow');
+  for(let i=0;i<40;i++){
+    const f = document.createElement('i'); f.className='flake';
+    const size = 3+Math.random()*5;
+    f.style.cssText = `left:${Math.random()*100}%;width:${size}px;height:${size}px;opacity:${.25+Math.random()*.5};animation-duration:${9+Math.random()*14}s;animation-delay:${-Math.random()*20}s`;
+    box.appendChild(f);
+  }
+})();
+
+/* Texte setzen */
+$('startTitle').textContent = CONFIG.startTitle;
+$('giftMsg').textContent = CONFIG.giftMessage;
+$('bookTitle').textContent = CONFIG.title;
+$('bookAuthor').textContent = CONFIG.author;
+$('dedication').textContent = CONFIG.dedication;
+document.title = CONFIG.title;
+if(CONFIG.cover){ const im=new Image(); im.alt=''; im.src=CONFIG.cover; im.onload=()=>$('cover').appendChild(im); }
+
+/* ---------- Intro ---------- */
+function startIntro(){
+  show('intro');
+  $('videoMissing').style.display = 'none';
+  video.src = CONFIG.video;
+  video.controls = false;
+  video.play().catch(() => { video.controls = true; }); // Falls Autoplay blockiert: Controls zeigen
+  $('skip').focus({preventScroll:true});
+}
+function finishIntro(){
+  video.pause();
+  goToPlayer();
+}
+function goToPlayer(){
+  show('player');
+  if(loadedChapter !== chapter) loadChapter(chapter, savedTime);
+}
+function openGift(){
+  const wrap = $('giftwrap'), st = screens.start;
+  if(st.classList.contains('opening')) return;
+  st.classList.add('opening');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce){ wrap.classList.add('open'); st.classList.add('msg'); setTimeout(startIntro, 3500); return; }
+  wrap.classList.add('shake');
+  setTimeout(() => { wrap.classList.remove('shake'); wrap.classList.add('open'); }, 520);
+  setTimeout(() => st.classList.add('msg'), 1300);
+  setTimeout(() => st.classList.add('leaving'), 4600);
+  setTimeout(() => { startIntro(); st.classList.remove('opening','leaving','msg'); wrap.classList.remove('open'); }, 5200);
+}
+$('openBtn').addEventListener('click', openGift);
+$('skip').addEventListener('click', finishIntro);
+video.addEventListener('ended', finishIntro);
+video.addEventListener('error', () => {
+  // Video nicht gefunden: Hinweis zeigen, statt stillschweigend zu springen
+  $('videoName').textContent = CONFIG.video;
+  $('videoMissing').style.display = 'flex';
+});
+$('missingContinue').addEventListener('click', finishIntro);
+document.addEventListener('keydown', e => { if(e.key==='Escape' && screens.intro.classList.contains('active')) finishIntro(); });
+
+$('replay').addEventListener('click', () => { audio.pause(); startIntro(); video.currentTime = 0; });
+
+/* ---------- Kapitelliste ---------- */
+const list = $('chapters');
+CONFIG.chapters.forEach((c,i) => {
+  const li = document.createElement('li');
+  li.innerHTML = `<button><span class="n">${i+1}</span><span></span></button>`;
+  li.querySelector('span:last-child').textContent = c.title;
+  li.firstChild.addEventListener('click', () => { loadChapter(i, 0, true); });
+  list.appendChild(li);
+});
+
+function loadChapter(i, startAt=0, autoplay=false){
+  chapter = Math.max(0, Math.min(CONFIG.chapters.length-1, i));
+  loadedChapter = chapter;
+  const c = CONFIG.chapters[chapter];
+  $('error').style.display = 'none';
+  audio.src = c.src;
+  audio.playbackRate = parseFloat($('speed').value);
+  audio.addEventListener('loadedmetadata', function once(){
+    audio.removeEventListener('loadedmetadata', once);
+    if(startAt) audio.currentTime = startAt;
+  });
+  $('chapterNow').textContent = `Kapitel ${chapter+1} von ${CONFIG.chapters.length}: ${c.title}`;
+  [...list.children].forEach((li,k) => li.classList.toggle('current', k===chapter));
+  $('prev').disabled = chapter===0;
+  $('next').disabled = chapter===CONFIG.chapters.length-1;
+  updateProgress();
+  if(autoplay) audio.play().catch(()=>{});
+  if('mediaSession' in navigator){
+    navigator.mediaSession.metadata = new MediaMetadata({title:c.title, artist:CONFIG.author, album:CONFIG.title});
+  }
+  save();
+}
+
+/* ---------- Steuerung ---------- */
+const PLAY = 'M8 5v14l11-7z', PAUSE = 'M6 5h4v14H6zM14 5h4v14h-4z';
+$('play').addEventListener('click', () => audio.paused ? audio.play().catch(()=>{}) : audio.pause());
+audio.addEventListener('play',  () => { $('playIcon').setAttribute('d', PAUSE); $('play').setAttribute('aria-label','Pause'); });
+audio.addEventListener('pause', () => { $('playIcon').setAttribute('d', PLAY);  $('play').setAttribute('aria-label','Abspielen'); save(); });
+$('back').addEventListener('click', () => audio.currentTime = Math.max(0, audio.currentTime-30));
+$('fwd').addEventListener('click',  () => audio.currentTime = Math.min(audio.duration||Infinity, audio.currentTime+30));
+$('prev').addEventListener('click', () => loadChapter(chapter-1, 0, !audio.paused));
+$('next').addEventListener('click', () => loadChapter(chapter+1, 0, !audio.paused));
+$('speed').addEventListener('change', e => { audio.playbackRate = parseFloat(e.target.value); save(); });
+audio.addEventListener('ended', () => {
+  if(chapter < CONFIG.chapters.length-1) loadChapter(chapter+1, 0, true);
+  else { $('chapterNow').textContent = 'Ende – danke fürs Zuhören ❤'; }
+});
+
+function updateProgress(){
+  const d = audio.duration, t = audio.currentTime;
+  $('cur').textContent = fmt(t);
+  $('dur').textContent = fmt(d);
+  const p = d ? (t/d)*100 : 0;
+  $('seek').value = p;
+  $('seek').style.setProperty('--p', p+'%');
+}
+let lastSave = 0;
+audio.addEventListener('timeupdate', () => { updateProgress(); const n=Date.now(); if(n-lastSave>5000){ lastSave=n; save(); } });
+audio.addEventListener('loadedmetadata', updateProgress);
+$('seek').addEventListener('input', e => { if(audio.duration) audio.currentTime = (e.target.value/100)*audio.duration; });
+audio.addEventListener('error', () => {
+  const e = $('error');
+  e.style.display = 'block';
+  e.textContent = 'Die Audiodatei „' + CONFIG.chapters[chapter].src + '“ konnte nicht geladen werden. Bitte Dateiname und Ordner prüfen.';
+});
+
+if('mediaSession' in navigator){
+  navigator.mediaSession.setActionHandler('play', () => audio.play());
+  navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+  navigator.mediaSession.setActionHandler('seekbackward', () => $('back').click());
+  navigator.mediaSession.setActionHandler('seekforward', () => $('fwd').click());
+  navigator.mediaSession.setActionHandler('previoustrack', () => $('prev').click());
+  navigator.mediaSession.setActionHandler('nexttrack', () => $('next').click());
+}
+document.addEventListener('keydown', e => {
+  if(!screens.player.classList.contains('active')) return;
+  if(e.target.matches('input,select,button')) return;
+  if(e.code==='Space'){ e.preventDefault(); $('play').click(); }
+  if(e.code==='ArrowLeft') $('back').click();
+  if(e.code==='ArrowRight') $('fwd').click();
+});
+
+/* ---------- Position & Tempo merken (ohne Startbildschirm zu ändern) ---------- */
+const saved = load();
+if(saved){
+  chapter = Math.min(saved.chapter||0, CONFIG.chapters.length-1);
+  savedTime = saved.time || 0;
+  if(saved.speed) $('speed').value = String(saved.speed);
+}
+</script>
+</body>
+</html>
